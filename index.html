@@ -59,6 +59,8 @@ h1{font-family:'Space Grotesk',Inter,sans-serif;font-size:clamp(28px,4vw,38px);l
 .wk{font-size:17px;font-weight:600;padding:0 4px}
 .seg{display:flex;gap:4px;background:var(--soft);border-radius:10px;padding:4px}
 .seg button{min-height:36px;padding:0 14px;border:0;border-radius:7px;background:transparent;color:var(--mute)}
+.seg .helpbtn{color:light-dark(#B54708,#FFB572);font-weight:700}
+.seg .helpbtn[aria-pressed=true]{color:light-dark(#B54708,#FFB572)}
 .seg button[aria-pressed=true]{background:var(--card);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}
 .key{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--mute)}
 .key span{display:flex;align-items:center;gap:6px}
@@ -72,7 +74,7 @@ h1{font-family:'Space Grotesk',Inter,sans-serif;font-size:clamp(28px,4vw,38px);l
 <button class="btn" id="next" aria-label="Next">›</button>
 </div>
 <div class="seg" role="group" aria-label="View">
-<button data-view="month">Month</button><button data-view="week">Week</button><button data-view="list">List</button><button data-view="help">Instructions</button>
+<button data-view="month">Month</button><button data-view="week">Week</button><button data-view="list">List</button><button data-view="help" class="helpbtn">Instructions</button>
 </div>
 <div class="key" id="key"></div>
 </div>
