@@ -72,7 +72,7 @@ h1{font-family:'Space Grotesk',Inter,sans-serif;font-size:clamp(28px,4vw,38px);l
 <button class="btn" id="next" aria-label="Next">›</button>
 </div>
 <div class="seg" role="group" aria-label="View">
-<button data-view="month">Month</button><button data-view="week">Week</button><button data-view="list">List</button>
+<button data-view="month">Month</button><button data-view="week">Week</button><button data-view="list">List</button><button data-view="help">Instructions</button>
 </div>
 <div class="key" id="key"></div>
 </div>
@@ -105,6 +105,14 @@ aside{flex:1 1 360px;display:flex;flex-direction:column;gap:14px}
 .list{display:flex;flex-direction:column;gap:6px}
 .lr{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;grid-template-columns:110px minmax(0,1fr) 70px 150px;gap:10px;align-items:center}
 .lr.past{opacity:.55}
+.help{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:24px;display:flex;flex-direction:column;gap:20px;max-width:860px}
+.help h2{font-size:22px;font-family:'Space Grotesk',Inter,sans-serif}
+.help h3{font-size:16px;margin-bottom:6px}
+.help p,.help li{font-size:15px;line-height:1.55;margin:0}
+.help ol,.help ul{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px}
+.help table{border-collapse:collapse;width:100%;font-size:14px}
+.help td,.help th{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+.help .note{background:var(--tealbg);border-radius:10px;padding:12px 14px}
 @media(max-width:700px){.lr{grid-template-columns:minmax(0,1fr) auto}.lr .x{display:none}}
 </style>
 <div class="main">
@@ -263,8 +271,10 @@ let storageOK = true;
 try { const raw = localStorage.getItem(LS); if (raw) S = Object.assign(S, JSON.parse(raw)); } catch(e){ storageOK = false; }
 function save(){ try { localStorage.setItem(LS, JSON.stringify(S)); storageOK = true; } catch(e){ storageOK = false; } }
 let view = 'week';
+let firstVisit = false; try { firstVisit = !localStorage.getItem(LS); } catch(e){}
 let cursor = (() => { const t = todayStr(); return t < TERM_START ? TERM_START : (t > TERM_END ? TERM_END : t); })();
 try { const v = sessionStorage.getItem(LS+'-view'); if (v) { const o = JSON.parse(v); view = o.view || view; cursor = o.cursor || cursor; } } catch(e){}
+if (firstVisit) view = 'help';
 try { navigator.storage?.persist?.(); } catch(e){}
 const uid = () => Math.random().toString(36).slice(2,10);
 
@@ -276,8 +286,10 @@ function render(){
   try { sessionStorage.setItem(LS+'-view', JSON.stringify({view,cursor})); } catch(e){}
   document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed', b.dataset.view===view));
   $('key').innerHTML = KEYS.map(([t,l])=>`<span><span class="sw" style="background:${col(t,'fg')}"></span>${l}</span>`).join('') + `<span><span class="sw" style="border:2px dashed var(--teal)"></span>My study block</span>`;
-  if (view==='week') renderWeek(); else if (view==='month') renderMonth(); else renderList();
+  if (view==='week') renderWeek(); else if (view==='month') renderMonth(); else if (view==='help') renderHelp(); else renderList();
   renderSide(); renderBanners();
+  document.querySelector('aside').style.display = view==='help' ? 'none' : '';
+  ['prev','next','today'].forEach(id=>$(id).style.display = view==='help'||view==='list' ? 'none' : '');
 }
 function dueCard(it){
   return `<button class="due" data-item="${it.id}" style="background:${col(it.type,'bg')}" aria-label="${esc(it.name)}, due ${esc(it.dueTime)}, ${it.pts} points. Add study time.">
@@ -317,6 +329,22 @@ function renderList(){
 <span style="display:flex;gap:8px;align-items:center"><span class="sw" style="background:${col(it.type,'fg')};flex:none"></span><span>${esc(it.name)}</span></span>
 <span class="small muted x">${it.pts} pts</span><span class="small" style="text-align:right">${hrs(s)} / ${hrs(p)} / ${hrs(it.sugMins)}</span></div>`; }).join('')}
 <p class="small muted">Columns at right: spent / planned / suggested.</p></div>`;
+}
+function renderHelp(){
+  $('rangeLabel').textContent = 'How to use the planner';
+  const rows = [['exam','Each test (500 pts)'],['final','Final exam (1,000 pts)'],['lab','Lab report'],['notes','Lecture notes'],['hw','Chapter homework'],['reading','Reading worksheet'],['quiz','Quiz (Polyatomic Ions quiz: 1.5 h)'],['disc','Discussion'],['review','Performance Review Conference']];
+  $('cal').innerHTML = `<div class="help">
+<div><h2>How to use your study planner</h2><p class="muted">Every CHM 151 due date is already here. You add the time you plan to study, then log the time you actually spent.</p></div>
+<section><h3>1. Find your week</h3><ul><li>Use <b>Week</b>, <b>Month</b> or <b>List</b> at the top. The arrows move a week (or month) at a time; <b>Today</b> jumps back to now.</li><li>Colored cards are due dates. The color tells you the type: red exams, purple quizzes, orange labs, blue homework, notes and reading, gray discussions.</li><li>In Month view, click a day to open that week.</li></ul></section>
+<section><h3>2. Plan your study time</h3><ul><li>Click <b>+ Add study time</b> on a day, or click a due-date card to plan time for that assignment.</li><li>Choose the assignment, the start time and how long you plan to work. Dashed outlines are your planned study blocks.</li><li>Or press <b>Plan this week for me</b>. It adds study blocks for anything that has less than the suggested time planned, spread over the days before each due date. Move, change or delete any block it adds.</li><li>Set your usual start times (evenings, weekends) under <b>Backup &amp; settings</b>.</li></ul></section>
+<section><h3>3. Log the time you actually spent</h3><ul><li>After a session, click its block and enter how long you really worked. Use a quick button (<b>As planned</b>, 15 min, 1 h…) or type the minutes. The block turns solid with a ✓.</li><li>Studied without a plan? Add a block for that day and fill in the time you spent.</li></ul></section>
+<section><h3>4. Keep an eye on your week</h3><ul><li>The panel at the right compares, for each assignment due this week, the time you <b>spent</b>, <b>planned</b> and the time we <b>suggest</b>. Red means you are short of the suggestion.</li><li><b>Heads up</b> warns you about exams, heavy weeks and assignments with no time planned.</li></ul>
+<table aria-label="Suggested study time"><thead><tr><th>Assignment</th><th>Suggested time</th></tr></thead><tbody>${rows.map(([k,l])=>`<tr><td>${l}</td><td>${hrs(TYPES[k].h*60)}</td></tr>`).join('')}</tbody></table>
+<p class="small muted" style="margin-top:6px">These are averages. Some weeks you will need more, some less.</p></section>
+<section><h3>5. Bring your plan to each Performance Review Conference</h3><ol><li>Press <b>Save my plan as PDF</b>.</li><li>Type your name and pick the period since your last review (the planner picks it for you).</li><li>Write a few sentences on how your planning has gone, then press <b>Save PDF</b>.</li><li>Bring the PDF to your review. A reminder appears a few days before each review.</li></ol></section>
+<section><h3>6. Put it in your own calendar (optional)</h3><ul><li>Press <b>Export to my calendar (.ics)</b>, pick a week (or the whole course), and open the saved file. It adds due dates and your study blocks, with a reminder 15 minutes before each block, to Google, Apple or Outlook calendar.</li><li>If you export again after changing your plan, check your calendar for duplicate events.</li></ul></section>
+<section class="note"><h3>Where your plan is saved</h3><ul><li>Your plan is saved <b>only in this browser on this computer</b>. Nobody else can see it, not even your instructor, unless you share the PDF.</li><li>Open the planner from the same computer and browser each time, and your plan will be there. Closing the window or restarting is fine.</li><li>It is <b>not</b> saved in a private or incognito window, and clearing your browsing data erases it. Safari can erase it if you don't open the planner for 7 days.</li><li>Press <b>Backup &amp; settings → Save backup file</b> every week or so. To move to another computer, or if your plan disappears, use <b>Restore from backup</b>.</li></ul></section>
+</div>`;
 }
 function weekRange(){ const mon = mondayOf(view==='week'?cursor:cursor); return [mon, addDays(mon,6)]; }
 function renderSide(){
@@ -370,7 +398,7 @@ function openBlock(opts){
   $('bDelete').style.display = editing ? '' : 'none';
   $('blockDlg').showModal();
 }
-$('spentQuick').addEventListener('click', e=>{ const v=e.target.dataset.spent; if (v===undefined) return; $('bSpent').value = e.target.textContent==='As planned' ? $('bMins').value : v; });
+$('spentQuick').addEventListener('click', e=>{ const v=e.target.dataset.spent; if (v===undefined) return; $('bSpent').value = v==='as' ? $('bMins').value : v; if (e.target.textContent==='As planned') $('bSpent').value=$('bMins').value; });
 $('blockForm').addEventListener('submit', e=>{
   e.preventDefault();
   const data = {item:$('bItem').value||null, label:$('bLabel').value.trim(), date:$('bDate').value, start:$('bStart').value||'19:00', mins:+$('bMins').value};
@@ -394,6 +422,7 @@ function planWeek(){
     const ty = TYPES[it.type];
     const first = [addDays(it.dueDate,-ty.spread), t, a].sort().pop();
     const days = []; for (let d=first; d<it.dueDate; d=addDays(d,1)) days.push(d);
+    if (it.opens){ const od = etParts(it.opens).date; }
     if (!days.length) continue;
     // spread sessions from the latest days backwards, lightest days first
     let guard = 0;
@@ -536,6 +565,7 @@ $('icsForm').addEventListener('submit', async e=>{ e.preventDefault(); const r =
   if (await saveFile(`CHM151 calendar ${r.tag}.ics`, makeIcs(r.a,r.b,d,k), 'text/calendar')) toast(`Calendar file saved (${n} events). Open it to add them to your calendar app.`); });
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', render);
 new MutationObserver(render).observe(document.documentElement, {attributes:true, attributeFilter:['data-theme']});
+if (firstVisit) save();
 render();
 }
 </script>

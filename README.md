@@ -11,6 +11,7 @@ Students can:
 - save a PDF of their plan to bring to each Performance Review Conference
 - export due dates and study blocks to Google, Apple or Outlook calendar (.ics)
 - save and restore a backup file
+- read how to use it on the Instructions tab, which opens on a student's first visit
 
 All of a student's plans stay in their own browser. Nothing is sent anywhere.
 
