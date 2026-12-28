@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CHM 151 Study Planner</title>
+<meta name="claude:search" content="A study planner for a general chemistry course. Students see every assignment due date on a week, month or list calendar, block out study time, log the time they actually spent, and save a review-period plan as a PDF. A weekly planner and time tracker with suggested prep hours.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#F4F6F8,#0E1419);--card:light-dark(#fff,#161E25);--ink:light-dark(#1B2430,#E6EBF0);--mute:light-dark(#4A5868,#9AA8B6);--line:light-dark(#DDE3EA,#2A3540);--soft:light-dark(#EEF2F5,#1F2A33);--teal:light-dark(#0F5E73,#5CC3D9);--tealbg:light-dark(#EAF5F7,#12303A);--tealfg:light-dark(#fff,#06232B);--warnbg:light-dark(#FEF3F2,#3A1714);--warnline:light-dark(#F2C4BF,#6B2A24);--warn:light-dark(#912018,#FFB4AB);--good:light-dark(#067647,#6FDBA6);--bad:light-dark(#B42318,#FF8A80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{margin:0}button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:500}
+.btn.pri{background:var(--teal);border-color:var(--teal);color:var(--tealfg);font-weight:600}
+.muted{color:var(--mute)}.small{font-size:13px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:1320px;margin:0 auto;padding:24px 20px 48px;display:flex;flex-direction:column;gap:18px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px}
+.eyebrow{font-size:13px;font-weight:600;color:var(--mute)}
+h1{font-family:'Space Grotesk',Inter,sans-serif;font-size:clamp(28px,4vw,38px);line-height:1.1}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.proto{font-size:13px;color:var(--mute)}
+</style>
+<div class="wrap">
+<header>
+<div>
+<div class="eyebrow">CHM 151 · General Chemistry I · Spring 2027</div>
+<h1>My Study Planner</h1>
+<div class="proto">Prototype · due dates from Canvas as of Dec 28, 2026 · times shown in Eastern time</div>
+</div>
+<div class="acts">
+<button class="btn pri" id="planBtn">Plan this week for me</button>
+<button class="btn" id="pdfBtn">Save my plan as PDF</button>
+<button class="btn" id="icsBtn">Export to my calendar (.ics)</button>
+<button class="btn" id="moreBtn" aria-haspopup="dialog">Backup &amp; settings</button>
+</div>
+</header>
+
+<style>
+.banner{border-radius:12px;padding:12px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.banner.info{background:var(--tealbg);border:1px solid var(--teal)}
+.banner.warn{background:var(--warnbg);border:1px solid var(--warnline);color:var(--warn)}
+.banner button{min-height:36px}
+</style>
+<div id="banners" style="display:flex;flex-direction:column;gap:8px"></div>
+
+<style>
+.bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.nav{display:flex;align-items:center;gap:8px}
+.nav .btn{width:44px;padding:0;font-size:18px}
+.wk{font-size:17px;font-weight:600;padding:0 4px}
+.seg{display:flex;gap:4px;background:var(--soft);border-radius:10px;padding:4px}
+.seg button{min-height:36px;padding:0 14px;border:0;border-radius:7px;background:transparent;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.key{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--mute)}
+.key span{display:flex;align-items:center;gap:6px}
+.sw{width:10px;height:10px;border-radius:3px;display:inline-block}
+</style>
+<div class="bar">
+<div class="nav">
+<button class="btn" id="prev" aria-label="Previous">‹</button>
+<button class="btn" id="today" style="width:auto;padding:0 12px;font-size:14px">Today</button>
+<div class="wk" id="rangeLabel"></div>
+<button class="btn" id="next" aria-label="Next">›</button>
+</div>
+<div class="seg" role="group" aria-label="View">
+<button data-view="month">Month</button><button data-view="week">Week</button><button data-view="list">List</button>
+</div>
+<div class="key" id="key"></div>
+</div>
+
+<style>
+.main{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start}
+.cal{flex:999 1 880px;overflow-x:auto}
+aside{flex:1 1 360px;display:flex;flex-direction:column;gap:14px}
+.week{display:grid;grid-template-columns:repeat(7,minmax(118px,1fr));gap:8px;min-width:860px}
+.day{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;min-height:520px}
+.day.today{border-color:var(--teal);box-shadow:0 0 0 1px var(--teal)}
+.dh{display:flex;justify-content:space-between;align-items:baseline}
+.dh b{font-size:20px}
+.due{border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:2px;border:0;text-align:left}
+.due .t{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.03em}
+.due .n{font-size:13px;font-weight:600;line-height:1.3;color:var(--ink)}
+.due .p{font-size:12px;color:var(--mute)}
+.blk{border:2px dashed var(--teal);border-radius:8px;padding:8px;background:var(--tealbg);display:flex;flex-direction:column;gap:2px;text-align:left}
+.blk.done{border-style:solid}
+.blk .t{font-size:12px;font-weight:600;color:var(--teal)}
+.blk .n{font-size:13px;line-height:1.3}
+.blk .s{font-size:12px;color:var(--mute)}
+.add{margin-top:auto;min-height:44px;border:1px dashed var(--line);border-radius:8px;background:transparent;color:var(--mute);font-size:13px}
+.month{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;min-width:700px}
+.mh{font-size:12px;font-weight:600;color:var(--mute);padding:0 4px}
+.mc{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px;min-height:110px;display:flex;flex-direction:column;gap:3px;text-align:left}
+.mc.out{opacity:.45}.mc.today{border-color:var(--teal);box-shadow:0 0 0 1px var(--teal)}
+.mc .d{font-size:13px;font-weight:700}
+.chip{font-size:11.5px;line-height:1.25;border-radius:5px;padding:2px 5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.list{display:flex;flex-direction:column;gap:6px}
+.lr{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;grid-template-columns:110px minmax(0,1fr) 70px 150px;gap:10px;align-items:center}
+.lr.past{opacity:.55}
+@media(max-width:700px){.lr{grid-template-columns:minmax(0,1fr) auto}.lr .x{display:none}}
+</style>
+<div class="main">
+<main class="cal" id="cal" aria-live="polite"></main>
+
+<style>
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.warncard{background:var(--warnbg);border:1px solid var(--warnline);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+.warncard h2{font-size:14px;color:var(--warn)}
+.card h2{font-size:16px}
+.meter{position:relative;height:10px;background:var(--soft);border-radius:5px;overflow:hidden}
+.meter i{position:absolute;left:0;top:0;height:100%}
+.tw{display:grid;grid-template-columns:minmax(0,1fr) 52px 60px 52px;gap:6px;align-items:start}
+.tw.h{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--mute)}
+.tw.r{padding-top:9px;border-top:1px solid var(--soft)}
+.tw .num{text-align:right;font-size:13px}
+.empty{font-size:14px;color:var(--mute)}
+</style>
+<aside>
+<div id="warnings" style="display:flex;flex-direction:column;gap:10px"></div>
+<div class="card">
+<h2 id="sumTitle">This week</h2>
+<div class="small muted" id="sumLine"></div>
+<div class="meter" aria-hidden="true"><i id="mPlan" style="background:light-dark(#9CC9D4,#2C6D7C)"></i><i id="mSpent" style="background:var(--teal)"></i></div>
+<div class="small muted" style="display:flex;gap:14px"><span><span class="sw" style="background:var(--teal)"></span> Spent</span><span><span class="sw" style="background:light-dark(#9CC9D4,#2C6D7C)"></span> Planned</span></div>
+<div class="tw h"><span>Due this week</span><span class="num">Spent</span><span class="num">Planned</span><span class="num">Sugg.</span></div>
+<div id="sumRows"></div>
+</div>
+<div class="card">
+<h2>Your plan stays on this device</h2>
+<p class="small muted" style="margin:0">Nobody else can see your study blocks. Save a backup file now and then (Backup &amp; settings). Before each Performance Review Conference, use <b>Save my plan as PDF</b> and bring it to the review.</p>
+</div>
+</aside>
+</div>
+</div>
+
+<style>
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);padding:0;width:min(520px,94vw)}
+dialog::backdrop{background:rgba(10,20,30,.45)}
+.dlg{padding:20px;display:flex;flex-direction:column;gap:14px}
+.dlg h2{font-size:19px}
+.f{display:flex;flex-direction:column;gap:4px}
+.f label{font-size:13px;font-weight:600}
+.f input,.f select,.f textarea{min-height:44px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--bg);font-size:16px}
+.row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.dlgacts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.quick{display:flex;flex-wrap:wrap;gap:6px}.quick button{min-height:40px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;z-index:9;display:none}
+</style>
+
+<dialog id="blockDlg"><form class="dlg" id="blockForm" method="dialog">
+<h2 id="blockTitle">Add study time</h2>
+<div class="f"><label for="bItem">What are you working on?</label><select id="bItem"></select></div>
+<div class="f" id="bLabelWrap"><label for="bLabel">Description (optional)</label><input id="bLabel" maxlength="80" placeholder="e.g. Review Ch. 2 problems"></div>
+<div class="row2">
+<div class="f"><label for="bDate">Day</label><input type="date" id="bDate" required></div>
+<div class="f"><label for="bStart">Start</label><input type="time" id="bStart" required step="900"></div>
+</div>
+<div class="f"><label for="bMins">Planned length</label><select id="bMins"></select></div>
+<div class="f" id="spentWrap"><label for="bSpent">Time you actually spent</label>
+<div class="quick" id="spentQuick"></div>
+<input type="number" id="bSpent" min="0" max="600" step="5" placeholder="minutes" inputmode="numeric"></div>
+<div class="dlgacts">
+<button type="button" class="btn" id="bDelete" style="margin-right:auto;color:var(--bad)">Delete</button>
+<button type="button" class="btn" id="bCancel">Cancel</button>
+<button type="submit" class="btn pri" id="bSave">Save</button>
+</div>
+</form></dialog>
+
+<dialog id="pdfDlg"><form class="dlg" id="pdfForm" method="dialog">
+<h2>Save my plan as PDF</h2>
+<p class="small muted" style="margin:0">Bring this PDF to your Performance Review Conference.</p>
+<div class="f"><label for="pName">Your name (printed on the PDF; kept only on this device)</label><input id="pName" maxlength="60" autocomplete="name"></div>
+<div class="f"><label for="pRange">What to include</label><select id="pRange"></select></div>
+<div class="f"><label for="pReflect">How has my planning gone? (optional)</label><textarea id="pReflect" rows="4" maxlength="800"></textarea></div>
+<div class="dlgacts"><button type="button" class="btn" id="pCancel">Cancel</button><button type="submit" class="btn pri">Save PDF</button></div>
+</form></dialog>
+
+<dialog id="moreDlg"><div class="dlg">
+<h2>Backup &amp; settings</h2>
+<p class="small muted" style="margin:0" id="lastBackup"></p>
+<div class="dlgacts" style="justify-content:flex-start">
+<button class="btn pri" id="backupBtn">Save backup file</button>
+<label class="btn" style="display:inline-flex;align-items:center" for="restoreFile">Restore from backup…</label>
+<input type="file" id="restoreFile" accept=".json,application/json" style="position:absolute;opacity:0;width:1px;height:1px">
+</div>
+<div class="f"><label for="sName">Name for PDFs</label><input id="sName" maxlength="60" autocomplete="name"></div>
+<div class="f"><label for="sEvening">Preferred start time for planned sessions</label>
+<div class="row2"><div><span class="small muted">Weekdays</span><input type="time" id="sWeekday" step="900"></div><div><span class="small muted">Weekends</span><input type="time" id="sWeekend" step="900"></div></div></div>
+<details><summary class="small">Clear everything</summary><p class="small muted">Deletes all study blocks on this device. Save a backup first.</p><button class="btn" id="clearAll" style="color:var(--bad)">Delete all my study blocks</button></details>
+<div class="dlgacts"><button class="btn" id="moreClose">Done</button></div>
+</div></dialog>
+
+<dialog id="icsDlg"><form class="dlg" id="icsForm" method="dialog">
+<h2>Export to my calendar</h2>
+<div class="f"><label for="iRange">Which dates?</label><select id="iRange"></select></div>
+<div class="f"><label><input type="checkbox" id="iDue" checked style="min-height:auto;width:20px;height:20px;vertical-align:middle"> Due dates</label>
+<label><input type="checkbox" id="iBlk" checked style="min-height:auto;width:20px;height:20px;vertical-align:middle"> My study blocks (with a 15-minute reminder)</label></div>
+<p class="small muted" style="margin:0">Open the saved file to add these events to Google, Apple or Outlook calendar. If you export again after changing your plan, many calendar apps update the matching events, but some add copies: check for duplicates.</p>
+<div class="dlgacts"><button type="button" class="btn" id="iCancel">Cancel</button><button type="submit" class="btn pri">Save calendar file</button></div>
+</form></dialog>
+
+<dialog id="confirmDlg"><div class="dlg"><p id="confirmMsg" style="margin:0"></p><div class="dlgacts"><button class="btn" id="confirmNo">Cancel</button><button class="btn pri" id="confirmYes">OK</button></div></div></dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script>
+{
+const ITEMS = [{"id":"a01","name":"Discussion 1 Introduction and Chemistry Goals","type":"disc","pts":17,"due":"2027-01-08T04:59:59Z"},{"id":"a02","name":"Syllabus Quiz","type":"quiz","pts":50,"due":"2027-01-10T04:59:00Z"},{"id":"a03","name":"Discussion 2 Safety Glasses","type":"disc","pts":15,"due":"2027-01-13T04:59:59Z"},{"id":"a04","name":"CH 1 Reading Wkst","type":"reading","pts":30,"due":"2027-01-13T04:59:59Z"},{"id":"a05","name":"Entry Verification Quiz","type":"quiz","pts":50,"due":"2027-01-14T04:59:00Z"},{"id":"a06","name":"CH 1 Lecture Notes","type":"notes","pts":30,"due":"2027-01-16T04:59:59Z"},{"id":"a07","name":"CH 1 Homework","type":"hw","pts":30,"due":"2027-01-16T04:59:59Z"},{"id":"a08","name":"Lab 1 Safety","type":"lab","pts":87,"due":"2027-01-16T04:59:59Z"},{"id":"a09","name":"Discussion 3 The Metre","type":"disc","pts":15,"due":"2027-01-20T04:59:59Z"},{"id":"a10","name":"CH 2 Reading Wkst","type":"reading","pts":30,"due":"2027-01-20T04:59:59Z"},{"id":"a11","name":"CH 2 Lecture Notes","type":"notes","pts":30,"due":"2027-01-23T04:59:59Z"},{"id":"a12","name":"CH 2 Homework","type":"hw","pts":30,"due":"2027-01-23T04:59:59Z"},{"id":"a13","name":"Lab 2 Intro to Graphing","type":"lab","pts":87,"due":"2027-01-23T04:59:59Z"},{"id":"a14","name":"Discussion 4 The Mole","type":"disc","pts":15,"due":"2027-01-27T04:59:59Z"},{"id":"a15","name":"Testing Expectations","type":"quiz","pts":50,"due":"2027-01-27T04:59:59Z"},{"id":"a16","name":"Lab 3 Measurement and Uncertainty","type":"lab","pts":87,"due":"2027-01-30T04:59:59Z"},{"id":"a17","name":"Exam 1 Work","type":"examwork","pts":0,"due":"2027-02-01T04:59:00Z"},{"id":"a18","name":"Test 1 CH 1 & 2","type":"exam","pts":500,"due":"2027-02-01T04:59:59Z","opens":"2027-01-29T17:00:00Z"},{"id":"a19","name":"Discussion 5 Heisenberg Uncertainty Principle","type":"disc","pts":15,"due":"2027-02-03T04:59:59Z"},{"id":"a20","name":"CH 3 Reading Wkst","type":"reading","pts":30,"due":"2027-02-03T04:59:59Z"},{"id":"a21","name":"CH 3 Lecture Notes","type":"notes","pts":30,"due":"2027-02-06T04:59:59Z"},{"id":"a22","name":"CH 3 Homework","type":"hw","pts":30,"due":"2027-02-06T04:59:59Z"},{"id":"a23","name":"Lab 4 Exploring Density","type":"lab","pts":87,"due":"2027-02-06T04:59:59Z"},{"id":"a24","name":"Discussion 6 Super Expensive Metals","type":"disc","pts":15,"due":"2027-02-10T04:59:59Z"},{"id":"a25","name":"CH 4 Reading Wkst","type":"reading","pts":30,"due":"2027-02-10T04:59:59Z"},{"id":"a26","name":"Performance Review Conference 1","type":"review","pts":100,"due":"2027-02-13T04:59:00Z"},{"id":"a27","name":"CH 4 Lecture Notes","type":"notes","pts":30,"due":"2027-02-13T04:59:59Z"},{"id":"a28","name":"CH 4 Homework","type":"hw","pts":30,"due":"2027-02-13T04:59:59Z"},{"id":"a29","name":"Lab 5 Exploring Chemical and Physical Changes","type":"lab","pts":87,"due":"2027-02-13T04:59:59Z"},{"id":"a30","name":"Polyatomic Ions and Oxo Acids","type":"quiz","pts":100,"due":"2027-02-15T04:59:59Z","opens":"2027-02-12T05:00:00Z","hours":1.5},{"id":"a31","name":"Discussion 7 Unusual Periodic Table","type":"disc","pts":15,"due":"2027-02-17T04:59:59Z"},{"id":"a32","name":"CH 5 Reading Wkst","type":"reading","pts":30,"due":"2027-02-17T04:59:59Z"},{"id":"a33","name":"CH 5 Lecture Notes","type":"notes","pts":30,"due":"2027-02-20T04:59:59Z"},{"id":"a34","name":"CH 5 Homework","type":"hw","pts":30,"due":"2027-02-20T04:59:59Z"},{"id":"a35","name":"Lab 6 Periodicity and the Periodic Table","type":"lab","pts":87,"due":"2027-02-20T04:59:59Z"},{"id":"a36","name":"Discussion 8 Elements to Never Mix","type":"disc","pts":15,"due":"2027-02-24T04:59:59Z"},{"id":"a37","name":"Lab 7 Atomic Emission and Flame Test","type":"lab","pts":87,"due":"2027-02-27T04:59:59Z"},{"id":"a38","name":"Exam 2 Work","type":"examwork","pts":0,"due":"2027-03-01T04:59:00Z"},{"id":"a39","name":"Test 2 CH 3-5","type":"exam","pts":500,"due":"2027-03-01T04:59:59Z","opens":"2027-02-26T17:00:00Z"},{"id":"a40","name":"Discussion 9 How Atoms Bond","type":"disc","pts":15,"due":"2027-03-03T04:59:59Z"},{"id":"a41","name":"CH 6 Reading Wkst","type":"reading","pts":30,"due":"2027-03-03T04:59:59Z"},{"id":"a42","name":"Lab 8 Electron Configuration Virtual Lab","type":"lab","pts":87,"due":"2027-03-07T04:59:00Z"},{"id":"a43","name":"CH 6 Lecture Notes","type":"notes","pts":30,"due":"2027-03-07T04:59:59Z"},{"id":"a44","name":"CH 6 Homework","type":"hw","pts":30,"due":"2027-03-07T04:59:59Z"},{"id":"a45","name":"Discussion 10 Intermolecular Forces","type":"disc","pts":15,"due":"2027-03-10T04:59:59Z"},{"id":"a46","name":"CH 7 Reading Wkst","type":"reading","pts":30,"due":"2027-03-10T04:59:59Z"},{"id":"a47","name":"Lab 9 Introduction to Molecules","type":"lab","pts":87,"due":"2027-03-13T04:59:00Z"},{"id":"a48","name":"Performance Review Conference 2","type":"review","pts":100,"due":"2027-03-13T04:59:00Z"},{"id":"a49","name":"CH 7 Lecture Notes","type":"notes","pts":30,"due":"2027-03-13T04:59:59Z"},{"id":"a50","name":"CH 7 Homework","type":"hw","pts":30,"due":"2027-03-13T04:59:59Z"},{"id":"a51","name":"Discussion 11 Thermite","type":"disc","pts":15,"due":"2027-03-17T03:59:00Z"},{"id":"a52","name":"CH 8 Reading Wkst","type":"reading","pts":30,"due":"2027-03-17T03:59:59Z"},{"id":"a53","name":"Lab 10 Balancing Chemical Equations","type":"lab","pts":87,"due":"2027-03-20T03:59:00Z"},{"id":"a54","name":"CH 8 Lecture Notes","type":"notes","pts":30,"due":"2027-03-20T03:59:59Z"},{"id":"a55","name":"CH 8 Homework","type":"hw","pts":30,"due":"2027-03-20T03:59:59Z"},{"id":"a56","name":"Discussion 12 Conductivity of Solutions","type":"disc","pts":15,"due":"2027-03-31T03:59:59Z"},{"id":"a57","name":"CH 9 Reading Wkst","type":"reading","pts":30,"due":"2027-03-31T03:59:59Z"},{"id":"a58","name":"CH 9 Lecture Notes","type":"notes","pts":30,"due":"2027-04-03T03:59:59Z"},{"id":"a59","name":"CH 9 Homework","type":"hw","pts":30,"due":"2027-04-03T03:59:59Z"},{"id":"a60","name":"Lab 11 Single Replacement Reaction Stoichiometry","type":"lab","pts":87,"due":"2027-04-03T03:59:59Z"},{"id":"a61","name":"Discussion 13 Energy","type":"disc","pts":15,"due":"2027-04-07T03:59:59Z"},{"id":"a62","name":"Lab 12 Determination of Vitamin C","type":"lab","pts":87,"due":"2027-04-10T03:59:00Z"},{"id":"a63","name":"Exam 3 Work","type":"examwork","pts":0,"due":"2027-04-12T03:59:00Z"},{"id":"a64","name":"Test 3 CH 6-9","type":"exam","pts":500,"due":"2027-04-12T03:59:59Z","opens":"2027-04-09T04:00:00Z"},{"id":"a65","name":"Discussion 14 Hand Warmers","type":"disc","pts":15,"due":"2027-04-14T03:59:59Z"},{"id":"a66","name":"CH 10 Reading Wkst","type":"reading","pts":30,"due":"2027-04-14T03:59:59Z"},{"id":"a67","name":"CH 10 Lecture Notes","type":"notes","pts":30,"due":"2027-04-17T03:59:59Z"},{"id":"a68","name":"CH 10 Problems","type":"hw","pts":30,"due":"2027-04-17T03:59:59Z"},{"id":"a69","name":"Discussion 15 Bunsen Burners","type":"disc","pts":15,"due":"2027-04-21T03:59:59Z"},{"id":"a70","name":"CH 11 Reading Wkst","type":"reading","pts":30,"due":"2027-04-21T03:59:59Z"},{"id":"a71","name":"Performance Review Conference 3","type":"review","pts":100,"due":"2027-04-24T03:59:00Z"},{"id":"a72","name":"CH 11 Lecture Notes","type":"notes","pts":30,"due":"2027-04-24T03:59:59Z"},{"id":"a73","name":"CH 11 Homework","type":"hw","pts":30,"due":"2027-04-24T03:59:59Z"},{"id":"a74","name":"Lab 13 Fundamentals of Calorimetry","type":"lab","pts":87,"due":"2027-04-24T03:59:59Z"},{"id":"a75","name":"Discussion 16 Gas Law Demos","type":"disc","pts":15,"due":"2027-04-28T03:59:59Z"},{"id":"a76","name":"Lab 14 Engineering a Better Airbag","type":"lab","pts":87,"due":"2027-05-01T03:59:59Z"},{"id":"a77","name":"Final Examination","type":"final","pts":1000,"due":"2027-05-10T03:59:59Z","opens":"2027-05-07T04:00:00Z"}];
+const TZ = 'America/New_York';
+const TERM_START = '2027-01-04', TERM_END = '2027-05-09';
+const TYPES = {
+  exam:{label:'Exam',fg:'#B42318',fgd:'#FF8A80',bg:'#FEF3F2',bgd:'#3A1714',h:6,session:120,spread:7},
+  final:{label:'Final exam',fg:'#B42318',fgd:'#FF8A80',bg:'#FEF3F2',bgd:'#3A1714',h:10,session:120,spread:14},
+  examwork:{label:'Exam work upload',fg:'#B42318',fgd:'#FF8A80',bg:'#FEF3F2',bgd:'#3A1714',h:0,session:30,spread:1},
+  quiz:{label:'Quiz',fg:'#7A3E9D',fgd:'#D7A8F0',bg:'#F6EFFA',bgd:'#2C1838',h:0.5,session:30,spread:4},
+  lab:{label:'Lab',fg:'#B54708',fgd:'#FFB572',bg:'#FFF4E8',bgd:'#3A2410',h:3,session:90,spread:6},
+  notes:{label:'Lecture notes',fg:'#175CD3',fgd:'#8FB8FF',bg:'#EEF4FF',bgd:'#14233F',h:2.5,session:75,spread:6},
+  hw:{label:'Homework',fg:'#175CD3',fgd:'#8FB8FF',bg:'#EEF4FF',bgd:'#14233F',h:1.5,session:90,spread:5},
+  reading:{label:'Reading worksheet',fg:'#175CD3',fgd:'#8FB8FF',bg:'#EEF4FF',bgd:'#14233F',h:1,session:60,spread:5},
+  disc:{label:'Discussion',fg:'#4A5868',fgd:'#B5C0CC',bg:'#F1F3F5',bgd:'#222B33',h:0.5,session:30,spread:4},
+  review:{label:'Performance review',fg:'#0F5E73',fgd:'#5CC3D9',bg:'#EAF5F7',bgd:'#12303A',h:0.5,session:30,spread:3}
+};
+const KEYS = [['exam','Exam'],['quiz','Quiz'],['lab','Lab'],['hw','Homework · Notes · Reading'],['disc','Discussion'],['review','Review']];
+const LS = 'chm151-planner-v1';
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dark = () => { const t=document.documentElement.dataset.theme; return t ? t==='dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
+const col = (t,k) => dark() ? TYPES[t][k+'d'] : TYPES[t][k];
+
+// ---------- dates (all in Eastern time) ----------
+const fmtParts = new Intl.DateTimeFormat('en-US',{timeZone:TZ,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false});
+function etParts(iso){ const o={}; fmtParts.formatToParts(new Date(iso)).forEach(p=>o[p.type]=p.value); return {date:`${o.year}-${o.month}-${o.day}`, h:+o.hour%24, m:+o.minute}; }
+const pad = n => String(n).padStart(2,'0');
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parseD = s => { const [y,m,d]=s.split('-').map(Number); return new Date(y,m-1,d); };
+const addDays = (s,n) => { const d=parseD(s); d.setDate(d.getDate()+n); return ymd(d); };
+const dow = s => parseD(s).getDay();
+const mondayOf = s => addDays(s, -((dow(s)+6)%7));
+const todayStr = () => { const p = etParts(new Date().toISOString()); return p.date; };
+const DOW = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const short = s => { const d=parseD(s); return `${DOW[d.getDay()]} ${d.getMonth()+1}/${d.getDate()}`; };
+const t12 = (h,m) => `${((h+11)%12)+1}${m?':'+pad(m):''} ${h<12?'AM':'PM'}`;
+const hhmm = s => { const [h,m]=s.split(':').map(Number); return {h,m}; };
+const hrs = mins => { const h = Math.round(mins/15)/4; return (h%1? h.toFixed(h*4%2?2:1).replace(/0$/,'') : h) + ' h'; };
+
+ITEMS.forEach(it => { const p=etParts(it.due); it.dueDate=p.date; it.dueTime=t12(p.h,p.m); if(it.opens){const o=etParts(it.opens); it.opensLabel=`${short(o.date)} ${t12(o.h,o.m)}`;} it.sugMins = Math.round((it.hours ?? TYPES[it.type].h)*60); });
+const byId = Object.fromEntries(ITEMS.map(i=>[i.id,i]));
+const reviews = ITEMS.filter(i=>i.type==='review').sort((a,b)=>a.dueDate.localeCompare(b.dueDate));
+
+// ---------- state ----------
+let S = {v:1, name:'', blocks:[], weekday:'19:00', weekend:'10:00', lastBackup:null, created:new Date().toISOString()};
+let storageOK = true;
+try { const raw = localStorage.getItem(LS); if (raw) S = Object.assign(S, JSON.parse(raw)); } catch(e){ storageOK = false; }
+function save(){ try { localStorage.setItem(LS, JSON.stringify(S)); storageOK = true; } catch(e){ storageOK = false; } }
+let view = 'week';
+let cursor = (() => { const t = todayStr(); return t < TERM_START ? TERM_START : (t > TERM_END ? TERM_END : t); })();
+try { const v = sessionStorage.getItem(LS+'-view'); if (v) { const o = JSON.parse(v); view = o.view || view; cursor = o.cursor || cursor; } } catch(e){}
+try { navigator.storage?.persist?.(); } catch(e){}
+const uid = () => Math.random().toString(36).slice(2,10);
+
+const plannedFor = id => S.blocks.filter(b=>b.item===id).reduce((s,b)=>s+b.mins,0);
+const spentFor = id => S.blocks.filter(b=>b.item===id && b.spent!=null).reduce((s,b)=>s+b.spent,0);
+
+// ---------- rendering ----------
+function render(){
+  try { sessionStorage.setItem(LS+'-view', JSON.stringify({view,cursor})); } catch(e){}
+  document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed', b.dataset.view===view));
+  $('key').innerHTML = KEYS.map(([t,l])=>`<span><span class="sw" style="background:${col(t,'fg')}"></span>${l}</span>`).join('') + `<span><span class="sw" style="border:2px dashed var(--teal)"></span>My study block</span>`;
+  if (view==='week') renderWeek(); else if (view==='month') renderMonth(); else renderList();
+  renderSide(); renderBanners();
+}
+function dueCard(it){
+  return `<button class="due" data-item="${it.id}" style="background:${col(it.type,'bg')}" aria-label="${esc(it.name)}, due ${esc(it.dueTime)}, ${it.pts} points. Add study time.">
+<span class="t" style="color:${col(it.type,'fg')}">Due ${esc(it.dueTime)}</span><span class="n">${esc(it.name)}</span><span class="p">${it.pts} pts${it.opensLabel?' · opens '+esc(it.opensLabel):''}</span></button>`;
+}
+function blockCard(b){
+  const it = byId[b.item]; const s = hhmm(b.start); const e = new Date(2000,0,1,s.h,s.m+b.mins);
+  const what = b.label || (it ? it.name : 'Study time');
+  const sub = (b.mins? hrs(b.mins)+' planned' : 'not planned') + (b.spent!=null ? ` · ✓ ${hrs(b.spent)} spent` : '');
+  return `<button class="blk${b.spent!=null?' done':''}" data-block="${b.id}"><span class="t">${t12(s.h,s.m)}–${t12(e.getHours(),e.getMinutes())}</span><span class="n">${esc(what)}</span><span class="s">${sub}</span></button>`;
+}
+function renderWeek(){
+  const mon = mondayOf(cursor); const days = [...Array(7)].map((_,i)=>addDays(mon,i)); const t = todayStr();
+  $('rangeLabel').textContent = `${MON[parseD(days[0]).getMonth()]} ${parseD(days[0]).getDate()} – ${MON[parseD(days[6]).getMonth()]} ${parseD(days[6]).getDate()}, ${parseD(days[6]).getFullYear()}`;
+  $('cal').innerHTML = `<div class="week">${days.map(d=>{
+    const dues = ITEMS.filter(i=>i.dueDate===d);
+    const bl = S.blocks.filter(b=>b.date===d).sort((a,b)=>a.start.localeCompare(b.start));
+    return `<section class="day${d===t?' today':''}" aria-label="${short(d)}"><div class="dh"><span class="small muted" style="font-weight:600">${DOW[dow(d)]}</span><b>${parseD(d).getDate()}</b></div>
+${dues.map(dueCard).join('')}${bl.map(blockCard).join('')}
+<button class="add" data-add="${d}">+ Add study time</button></section>`;}).join('')}</div>`;
+}
+function renderMonth(){
+  const c = parseD(cursor); const first = ymd(new Date(c.getFullYear(), c.getMonth(), 1)); const start = mondayOf(first); const t = todayStr();
+  $('rangeLabel').textContent = `${['January','February','March','April','May','June','July','August','September','October','November','December'][c.getMonth()]} ${c.getFullYear()}`;
+  let cells = ''; for (let i=0;i<42;i++){ const d = addDays(start,i); if (i===35 && parseD(d).getMonth()!==c.getMonth()) break;
+    const dues = ITEMS.filter(x=>x.dueDate===d); const bl = S.blocks.filter(b=>b.date===d);
+    const mins = bl.reduce((s,b)=>s+b.mins,0);
+    cells += `<button class="mc${parseD(d).getMonth()!==c.getMonth()?' out':''}${d===t?' today':''}" data-goweek="${d}" aria-label="${short(d)}: ${dues.length} due, ${bl.length} study blocks. Open week.">
+<span class="d">${parseD(d).getDate()}</span>${dues.map(x=>`<span class="chip" style="background:${col(x.type,'bg')};color:${col(x.type,'fg')}">${esc(x.name)}</span>`).join('')}${mins?`<span class="chip" style="background:var(--tealbg);color:var(--teal)">${hrs(mins)} study</span>`:''}</button>`; }
+  $('cal').innerHTML = `<div class="month">${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(x=>`<div class="mh">${x}</div>`).join('')}${cells}</div>`;
+}
+function renderList(){
+  $('rangeLabel').textContent = 'All due dates';
+  const t = todayStr();
+  $('cal').innerHTML = `<div class="list">${ITEMS.map(it=>{ const p=plannedFor(it.id), s=spentFor(it.id);
+    return `<div class="lr${it.dueDate<t?' past':''}"><span class="small" style="font-weight:600">${short(it.dueDate)}</span>
+<span style="display:flex;gap:8px;align-items:center"><span class="sw" style="background:${col(it.type,'fg')};flex:none"></span><span>${esc(it.name)}</span></span>
+<span class="small muted x">${it.pts} pts</span><span class="small" style="text-align:right">${hrs(s)} / ${hrs(p)} / ${hrs(it.sugMins)}</span></div>`; }).join('')}
+<p class="small muted">Columns at right: spent / planned / suggested.</p></div>`;
+}
+function weekRange(){ const mon = mondayOf(view==='week'?cursor:cursor); return [mon, addDays(mon,6)]; }
+function renderSide(){
+  const [a,b] = weekRange();
+  const due = ITEMS.filter(i=>i.dueDate>=a && i.dueDate<=b && i.sugMins>0);
+  const sug = due.reduce((s,i)=>s+i.sugMins,0), pl = due.reduce((s,i)=>s+plannedFor(i.id),0), sp = due.reduce((s,i)=>s+spentFor(i.id),0);
+  $('sumTitle').textContent = view==='week' ? 'This week' : `Week of ${short(a)}`;
+  $('sumLine').textContent = `${hrs(sp)} spent · ${hrs(pl)} planned · ${hrs(sug)} suggested`;
+  const max = Math.max(sug, pl, 1); $('mPlan').style.width = Math.min(100, pl/max*100)+'%'; $('mSpent').style.width = Math.min(100, sp/max*100)+'%';
+  $('sumRows').innerHTML = due.length ? due.map(i=>{ const p=plannedFor(i.id), s=spentFor(i.id); const c = s>=i.sugMins ? 'var(--good)' : (p>=i.sugMins ? 'var(--teal)' : 'var(--bad)');
+    return `<div class="tw r"><div style="display:flex;gap:8px"><span class="sw" style="margin-top:6px;flex:none;background:${col(i.type,'fg')}"></span><div><div style="font-size:14px;font-weight:600">${esc(i.name)}</div><div class="small muted">${short(i.dueDate)} · ${i.pts} pts</div></div></div>
+<span class="num" style="font-weight:700;color:${c}">${hrs(s)}</span><span class="num">${hrs(p)}</span><span class="num muted">${hrs(i.sugMins)}</span></div>`; }).join('') : `<p class="empty">Nothing due this week.</p>`;
+  // warnings
+  const t = todayStr(); const w = [];
+  const big = due.filter(i=>(i.type==='exam'||i.type==='final') && plannedFor(i.id) < i.sugMins);
+  big.forEach(i=>w.push(`<b>${esc(i.name)}</b> (${i.pts} pts) is due ${short(i.dueDate)}. You have planned ${hrs(plannedFor(i.id))} of the ${hrs(i.sugMins)} we suggest.`));
+  const nextFinal = ITEMS.find(i=>i.type==='final'); if (nextFinal && nextFinal.dueDate > b && addDays(b,7) >= nextFinal.dueDate && plannedFor(nextFinal.id) < nextFinal.sugMins) w.push(`The <b>Final Examination</b> is due ${short(nextFinal.dueDate)}. Start planning ${hrs(nextFinal.sugMins)} over the two weeks before it.`);
+  const gaps = due.filter(i=>!['exam','final'].includes(i.type) && i.dueDate>=t && plannedFor(i.id)===0);
+  if (gaps.length) w.push(`No study time planned yet for ${gaps.length} ${gaps.length>1?'items':'item'} due this week: ${gaps.slice(0,4).map(i=>esc(i.name)).join(', ')}${gaps.length>4?'…':''}.`);
+  if (sug >= 15*60) w.unshift(`<b>Heavy week:</b> ${hrs(sug)} of suggested work is due ${short(a)}–${short(b)}.`);
+  $('warnings').innerHTML = w.length ? `<div class="warncard"><h2>Heads up</h2>${w.map(x=>`<div style="font-size:14px;line-height:1.45">${x}</div>`).join('')}</div>` : '';
+}
+function renderBanners(){
+  const t = todayStr(); const out = [];
+  if (!storageOK) out.push(`<div class="banner warn"><span>This browser isn't saving your plan (private window or storage blocked). Your blocks will be lost when you close it.</span></div>`);
+  const r = reviews.find(x=>x.dueDate>=t && x.dueDate<=addDays(t,5));
+  if (r) out.push(`<div class="banner info"><span><b>${esc(r.name)}</b> is due ${short(r.dueDate)}. Save your plan as a PDF and bring it to your review.</span><button class="btn pri" data-act="pdf">Save PDF</button></div>`);
+  if (S.blocks.length >= 3 && (!S.lastBackup || (Date.now()-Date.parse(S.lastBackup)) > 7*864e5)) out.push(`<div class="banner info"><span>Your plan is saved only in this browser. ${S.lastBackup?'Your last backup was over a week ago.':'You haven’t made a backup yet.'}</span><button class="btn" data-act="backup">Save backup file</button></div>`);
+  $('banners').innerHTML = out.join('');
+}
+
+// ---------- block dialog ----------
+let editing = null;
+const MINS = [15,30,45,60,75,90,105,120,150,180,240];
+function openBlock(opts){
+  editing = opts.id ? S.blocks.find(b=>b.id===opts.id) : null;
+  const b = editing || {date:opts.date||cursor, start: dow(opts.date||cursor)%6===0 ? S.weekend : S.weekday, mins:60, item:opts.item||'', label:''};
+  const t = todayStr();
+  const near = ITEMS.filter(i=>i.dueDate>=addDays(b.date,-1) && i.dueDate<=addDays(b.date,21) && i.sugMins>0);
+  if (b.item && !near.find(i=>i.id===b.item)) near.unshift(byId[b.item]);
+  $('bItem').innerHTML = `<option value="">General study (not tied to one assignment)</option>` + near.map(i=>`<option value="${i.id}">${esc(i.name)} — due ${short(i.dueDate)}</option>`).join('');
+  $('bItem').value = b.item || '';
+  $('bLabel').value = b.label || ''; $('bDate').value = b.date; $('bStart').value = b.start;
+  $('bMins').innerHTML = (editing && editing.mins===0 ? '<option value="0">Not planned (added after)</option>' : '') + MINS.map(m=>`<option value="${m}">${hrs(m)}</option>`).join('');
+  $('bMins').value = String(b.mins);
+  $('bDate').min = TERM_START; $('bDate').max = TERM_END;
+  $('spentWrap').style.display = editing || (b.date<=t) ? '' : 'none';
+  $('bSpent').value = editing && editing.spent!=null ? editing.spent : '';
+  $('spentQuick').innerHTML = [['As planned',b.mins],['15 min',15],['30 min',30],['1 h',60],['1.5 h',90],['2 h',120]].filter(x=>x[1]>0).map(([l,m])=>`<button type="button" data-spent="${m}">${l}</button>`).join('') + (editing && editing.spent!=null ? `<button type="button" data-spent="">Not done</button>` : '');
+  $('blockTitle').textContent = editing ? 'Study block' : 'Add study time';
+  $('bDelete').style.display = editing ? '' : 'none';
+  $('blockDlg').showModal();
+}
+$('spentQuick').addEventListener('click', e=>{ const v=e.target.dataset.spent; if (v===undefined) return; $('bSpent').value = e.target.textContent==='As planned' ? $('bMins').value : v; });
+$('blockForm').addEventListener('submit', e=>{
+  e.preventDefault();
+  const data = {item:$('bItem').value||null, label:$('bLabel').value.trim(), date:$('bDate').value, start:$('bStart').value||'19:00', mins:+$('bMins').value};
+  const sv = $('bSpent').value.trim(); data.spent = sv==='' ? null : Math.max(0, Math.min(600, Math.round(+sv)));
+  if (!data.date) return;
+  if (editing) Object.assign(editing, data); else S.blocks.push(Object.assign({id:uid()}, data));
+  save(); $('blockDlg').close(); render(); toast(editing?'Study block updated':'Study block added');
+});
+$('bCancel').onclick = ()=>$('blockDlg').close();
+$('bDelete').onclick = async ()=>{ if (!editing) return; if (!await ask('Delete this study block?')) return; S.blocks = S.blocks.filter(b=>b!==editing); save(); $('blockDlg').close(); render(); toast('Study block deleted'); };
+
+// ---------- plan for me ----------
+function planWeek(){
+  const [a,b] = weekRange(); const t = todayStr();
+  const targets = ITEMS.filter(i=>i.sugMins>0 && i.type!=='review' && i.dueDate>=a && i.dueDate<=addDays(b,3) && i.dueDate>=t)
+    .concat(ITEMS.filter(i=>i.type==='final' && i.dueDate>b && addDays(b,14)>=i.dueDate)).sort((x,y)=>x.dueDate.localeCompare(y.dueDate));
+  const dayLoad = d => S.blocks.filter(x=>x.date===d).reduce((s,x)=>s+x.mins,0);
+  const made = [];
+  for (const it of targets){
+    let gap = it.sugMins - plannedFor(it.id); if (gap <= 0) continue;
+    const ty = TYPES[it.type];
+    const first = [addDays(it.dueDate,-ty.spread), t, a].sort().pop();
+    const days = []; for (let d=first; d<it.dueDate; d=addDays(d,1)) days.push(d);
+    if (!days.length) continue;
+    // spread sessions from the latest days backwards, lightest days first
+    let guard = 0;
+    while (gap > 0 && guard++ < 40){
+      const d = days.slice().sort((x,y)=>dayLoad(x)-dayLoad(y) || y.localeCompare(x))[0];
+      if (dayLoad(d) >= 240) break;
+      const len = Math.min(ty.session, gap, 240-dayLoad(d)); const m = Math.max(15, Math.round(len/15)*15);
+      const base = hhmm(dow(d)%6===0 ? S.weekend : S.weekday);
+      const taken = S.blocks.filter(x=>x.date===d).map(x=>{const s=hhmm(x.start); return [s.h*60+s.m, s.h*60+s.m+x.mins];});
+      let st = base.h*60+base.m; while (taken.some(([s,e])=>st<e && st+m>s) && st < 22*60) st += 30;
+      if (st+m > 23*60) { days.splice(days.indexOf(d),1); if (!days.length) break; continue; }
+      const blk = {id:uid(), item:it.id, label:'', date:d, start:`${pad(Math.floor(st/60))}:${pad(st%60)}`, mins:m, spent:null, auto:true};
+      S.blocks.push(blk); made.push(blk); gap -= m;
+    }
+  }
+  save(); render();
+  toast(made.length ? `Added ${made.length} study ${made.length>1?'blocks':'block'} (${hrs(made.reduce((s,x)=>s+x.mins,0))}). Move or delete any you like.` : 'Nothing to add: this week already has the suggested time planned.');
+}
+
+// ---------- downloads ----------
+let dlCap = null; (async()=>{ try { dlCap = await window.claude?.use?.('downloads'); } catch(e){ dlCap = null; } })();
+async function saveFile(filename, data, type){
+  try {
+    if (dlCap) { await dlCap.save({filename, data}); return true; }
+    const blob = data instanceof Blob ? data : new Blob([data], {type});
+    const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url), 4000); return true;
+  } catch(e){ toast('The file wasn’t saved.'); return false; }
+}
+
+// ---------- ics ----------
+function icsDate(d, h, m){ return d.replace(/-/g,'') + 'T' + pad(h) + pad(m) + '00'; }
+function icsEsc(s){ return String(s).replace(/[\\;,]/g, c=>'\\'+c).replace(/\n/g,'\\n'); }
+function makeIcs(a,b,withDue,withBlk){
+  const L = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//CHM151 Study Planner//EN','CALSCALE:GREGORIAN','X-WR-CALNAME:CHM 151','BEGIN:VTIMEZONE','TZID:America/New_York','BEGIN:STANDARD','DTSTART:20261101T020000','RRULE:FREQ=YEARLY;BYMONTH=11;BYDAY=1SU','TZOFFSETFROM:-0400','TZOFFSETTO:-0500','TZNAME:EST','END:STANDARD','BEGIN:DAYLIGHT','DTSTART:20270314T020000','RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=2SU','TZOFFSETFROM:-0500','TZOFFSETTO:-0400','TZNAME:EDT','END:DAYLIGHT','END:VTIMEZONE'];
+  const stamp = new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');
+  if (withDue) ITEMS.filter(it=>it.dueDate>=a && it.dueDate<=b).forEach(it=>{ const p = etParts(it.due); const end = icsDate(p.date,p.h,p.m); const st = p.h===23 ? icsDate(p.date,23,0) : icsDate(p.date,p.h,Math.max(0,p.m-30));
+    L.push('BEGIN:VEVENT',`UID:${it.id}@chm151-planner`,`DTSTAMP:${stamp}`,`DTSTART;TZID=America/New_York:${st}`,`DTEND;TZID=America/New_York:${end}`,`SUMMARY:${icsEsc('Due: '+it.name+' ('+it.pts+' pts)')}`,'TRANSP:TRANSPARENT','END:VEVENT'); });
+  if (withBlk) S.blocks.filter(x=>x.date>=a && x.date<=b).forEach(b=>{ const s=hhmm(b.start); const e=new Date(2000,0,1,s.h,s.m+Math.max(15,b.mins)); const it=byId[b.item];
+    L.push('BEGIN:VEVENT',`UID:${b.id}@chm151-planner`,`DTSTAMP:${stamp}`,`DTSTART;TZID=America/New_York:${icsDate(b.date,s.h,s.m)}`,`DTEND;TZID=America/New_York:${icsDate(b.date,e.getHours(),e.getMinutes())}`,`SUMMARY:${icsEsc('Study: '+(b.label||(it?it.name:'CHM 151')))}`,'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Study block','TRIGGER:-PT15M','END:VALARM','END:VEVENT'); });
+  L.push('END:VCALENDAR'); return L.join('\r\n');
+}
+
+// ---------- PDF ----------
+function periods(){
+  const t = todayStr(); const out = []; let start = TERM_START;
+  reviews.forEach((r,i)=>{ out.push({label:`Since ${i?'Review '+i:'the start of the term'} → ${r.name} (${short(r.dueDate)})`, a:start, b:r.dueDate}); start = addDays(r.dueDate,1); });
+  out.push({label:`After Review 3 → end of term`, a:start, b:TERM_END});
+  const mon = mondayOf(view==='week'?cursor:t); out.push({label:`Just one week: ${short(mon)} – ${short(addDays(mon,6))}`, a:mon, b:addDays(mon,6)});
+  return out;
+}
+function openPdf(){
+  const ps = periods(); const t = todayStr();
+  $('pRange').innerHTML = ps.map((p,i)=>`<option value="${i}">${esc(p.label)}</option>`).join('');
+  const cur = ps.findIndex(p=>t>=p.a && t<=p.b); $('pRange').value = String(cur>=0 && cur<ps.length-1 ? cur : 0);
+  $('pName').value = S.name || ''; $('pdfDlg').showModal();
+}
+$('pCancel').onclick = ()=>$('pdfDlg').close();
+$('pdfForm').addEventListener('submit', async e=>{
+  e.preventDefault(); S.name = $('pName').value.trim(); save();
+  const p = periods()[+$('pRange').value]; const reflect = $('pReflect').value.trim();
+  $('pdfDlg').close();
+  if (!window.jspdf) { toast('The PDF tool didn’t load. Check your connection and try again.'); return; }
+  const doc = buildPdf(p, reflect); const name = `CHM151 study plan ${p.a} to ${p.b}.pdf`;
+  if (await saveFile(name, doc.output('blob'), 'application/pdf')) toast('PDF saved');
+});
+function buildPdf(p, reflect){
+  const { jsPDF } = window.jspdf; const doc = new jsPDF({unit:'pt', format:'letter'}); const W = doc.internal.pageSize.getWidth();
+  const teal=[15,94,115], ink=[27,36,48], mute=[74,88,104];
+  const head = (title) => { doc.setFont('helvetica','bold'); doc.setFontSize(10); doc.setTextColor(...mute); doc.text('CHM 151 · STUDY PLAN', 48, 52); doc.setFontSize(18); doc.setTextColor(...ink); doc.text(title, 48, 76);
+    doc.setFont('helvetica','normal'); doc.setFontSize(10); doc.text(`Student: ${S.name || '________________'}`, W-48, 52, {align:'right'}); doc.text(`Saved: ${short(todayStr())}, ${new Date().getFullYear()}`, W-48, 66, {align:'right'}); doc.setDrawColor(...teal); doc.setLineWidth(1.5); doc.line(48, 86, W-48, 86); };
+  const items = ITEMS.filter(i=>i.dueDate>=p.a && i.dueDate<=p.b && i.sugMins>0);
+  const tot = items.reduce((o,i)=>{o.s+=spentFor(i.id);o.p+=plannedFor(i.id);o.g+=i.sugMins;return o;},{s:0,p:0,g:0});
+  const blocks = S.blocks.filter(b=>b.date>=p.a && b.date<=p.b);
+  const allSpent = blocks.reduce((s,b)=>s+(b.spent||0),0), allPlan = blocks.reduce((s,b)=>s+b.mins,0);
+  head(`${short(p.a)} – ${short(p.b)}, 2027`);
+  doc.setFontSize(11); doc.setTextColor(...ink);
+  const boxes = [['ACHIEVED',hrs(allSpent)],['PLANNED',hrs(allPlan)],['SUGGESTED',hrs(tot.g)],['ON TRACK', tot.g? Math.round(Math.min(allSpent,tot.g)/tot.g*100)+'% of suggested':'—']];
+  const bw = (W-96-30)/4; boxes.forEach(([l,v],i)=>{ const x=48+i*(bw+10); doc.setDrawColor(221,227,234); doc.roundedRect(x,100,bw,48,6,6); doc.setFontSize(8); doc.setTextColor(...mute); doc.text(l,x+10,116); doc.setFont('helvetica','bold'); doc.setFontSize(i===3?11:16); doc.setTextColor(...ink); doc.text(v,x+10,138); doc.setFont('helvetica','normal'); });
+  // weekly summary
+  const weeks = []; for (let m = mondayOf(p.a); m <= p.b; m = addDays(m,7)) weeks.push(m);
+  const wrows = weeks.map(m=>{ const e=addDays(m,6); const bl=S.blocks.filter(b=>b.date>=m&&b.date<=e); const it=ITEMS.filter(i=>i.dueDate>=m&&i.dueDate<=e&&i.sugMins>0); const ex=it.find(i=>i.type==='exam'||i.type==='final');
+    return [`${short(m)} – ${short(e)}`, hrs(bl.reduce((s,b)=>s+(b.spent||0),0)), hrs(bl.reduce((s,b)=>s+b.mins,0)), hrs(it.reduce((s,i)=>s+i.sugMins,0)), ex?ex.name:'']; });
+  doc.autoTable({startY:166, head:[['Week','Achieved','Planned','Suggested','Exam']], body:wrows, theme:'grid', styles:{fontSize:9.5,cellPadding:4,textColor:ink}, headStyles:{fillColor:teal,textColor:255}, margin:{left:48,right:48}});
+  let y = doc.lastAutoTable.finalY + 18;
+  doc.autoTable({startY:y, head:[['Due','Assignment','Points','Achieved','Planned','Suggested']], body:items.map(i=>[short(i.dueDate), i.name, i.pts, hrs(spentFor(i.id)), hrs(plannedFor(i.id)), hrs(i.sugMins)]), theme:'striped', styles:{fontSize:9,cellPadding:3.5,textColor:ink}, headStyles:{fillColor:teal,textColor:255}, margin:{left:48,right:48},
+    didParseCell:d=>{ if (d.section==='body' && d.column.index===3){ const it=items[d.row.index]; d.cell.styles.fontStyle='bold'; d.cell.styles.textColor = spentFor(it.id)>=it.sugMins ? [6,118,71] : [180,35,24]; } }});
+  y = doc.lastAutoTable.finalY + 22;
+  if (y > 640) { doc.addPage(); y = 60; }
+  doc.setFont('helvetica','bold'); doc.setFontSize(12); doc.text('How has my planning gone?', 48, y); doc.setFont('helvetica','normal'); doc.setFontSize(10);
+  const lines = doc.splitTextToSize(reflect || '(No reflection written.)', W-96); doc.text(lines, 48, y+16);
+  // detail pages
+  if (blocks.length){ doc.addPage(); head('Study blocks, day by day');
+    doc.autoTable({startY:100, head:[['Day','Time','What','Planned','Spent']], body:blocks.sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start)).map(b=>{ const s=hhmm(b.start); return [short(b.date), t12(s.h,s.m), b.label || (byId[b.item]?.name ?? 'General study'), b.mins?hrs(b.mins):'added', b.spent!=null?hrs(b.spent):'—']; }), theme:'striped', styles:{fontSize:9,cellPadding:3.5,textColor:ink}, headStyles:{fillColor:teal,textColor:255}, margin:{left:48,right:48}}); }
+  const n = doc.getNumberOfPages(); for (let i=1;i<=n;i++){ doc.setPage(i); doc.setFontSize(8); doc.setTextColor(...mute); doc.text('Made with the CHM 151 Study Planner. Bring this to your Performance Review Conference.', 48, 760); doc.text(`Page ${i} of ${n}`, W-48, 760, {align:'right'}); }
+  return doc;
+}
+
+// ---------- backup ----------
+$('backupBtn').onclick = async ()=>{ const ok = await saveFile(`CHM151 planner backup ${todayStr()}.json`, JSON.stringify(S, null, 1), 'application/json'); if (ok){ S.lastBackup = new Date().toISOString(); save(); renderMore(); render(); toast('Backup saved'); } };
+$('restoreFile').addEventListener('change', async e=>{ const f = e.target.files[0]; e.target.value=''; if (!f) return;
+  try { const o = JSON.parse(await f.text()); if (!o || !Array.isArray(o.blocks)) throw 0;
+    const clean = o.blocks.filter(b=>b && /^\d{4}-\d\d-\d\d$/.test(b.date) && /^\d\d:\d\d$/.test(b.start)).map(b=>({id:String(b.id||uid()).slice(0,20), item: byId[b.item]?b.item:null, label:String(b.label||'').slice(0,80), date:b.date, start:b.start, mins:Math.max(0,Math.min(600,+b.mins||0)), spent: b.spent==null?null:Math.max(0,Math.min(600,+b.spent||0))}));
+    if (!await ask(`Replace the plan on this device with the backup (${clean.length} study blocks)?`)) return;
+    S.blocks = clean; S.name = String(o.name||S.name||'').slice(0,60); save(); render(); renderMore(); toast('Backup restored');
+  } catch(err){ toast('That file isn’t a planner backup.'); } });
+function renderMore(){ $('lastBackup').textContent = S.lastBackup ? `Last backup: ${new Date(S.lastBackup).toLocaleString()}` : 'No backup saved yet.'; $('sName').value = S.name||''; $('sWeekday').value = S.weekday; $('sWeekend').value = S.weekend; }
+$('moreBtn').onclick = ()=>{ renderMore(); $('moreDlg').showModal(); };
+$('moreClose').onclick = ()=>{ S.name=$('sName').value.trim(); S.weekday=$('sWeekday').value||'19:00'; S.weekend=$('sWeekend').value||'10:00'; save(); $('moreDlg').close(); };
+$('clearAll').onclick = async ()=>{ if (!await ask('Delete all your study blocks on this device? This can’t be undone unless you have a backup.')) return; S.blocks=[]; save(); $('moreDlg').close(); render(); toast('All study blocks deleted'); };
+
+// ---------- small helpers ----------
+let tt; function toast(m){ const el=$('toast'); el.textContent=m; el.style.display='block'; clearTimeout(tt); tt=setTimeout(()=>el.style.display='none', 3500); }
+function ask(msg){ return new Promise(res=>{ $('confirmMsg').textContent=msg; const d=$('confirmDlg'); const done=v=>{ d.close(); res(v); }; $('confirmYes').onclick=()=>done(true); $('confirmNo').onclick=()=>done(false); d.showModal(); }); }
+
+// ---------- events ----------
+document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{ view=b.dataset.view; render(); });
+$('prev').onclick = ()=>{ cursor = view==='month' ? ymd(new Date(parseD(cursor).getFullYear(), parseD(cursor).getMonth()-1, 1)) : addDays(cursor,-7); render(); };
+$('next').onclick = ()=>{ cursor = view==='month' ? ymd(new Date(parseD(cursor).getFullYear(), parseD(cursor).getMonth()+1, 1)) : addDays(cursor,7); render(); };
+$('today').onclick = ()=>{ const t=todayStr(); cursor = t<TERM_START?TERM_START:(t>TERM_END?TERM_END:t); if (view==='list') view='week'; render(); };
+$('cal').addEventListener('click', e=>{
+  const add = e.target.closest('[data-add]'); if (add) return openBlock({date:add.dataset.add});
+  const due = e.target.closest('[data-item]'); if (due) { const it=byId[due.dataset.item]; return openBlock({date: addDays(it.dueDate,-1) < todayStr() ? it.dueDate : addDays(it.dueDate,-1), item:it.id}); }
+  const blk = e.target.closest('[data-block]'); if (blk) return openBlock({id:blk.dataset.block});
+  const gw = e.target.closest('[data-goweek]'); if (gw) { cursor = gw.dataset.goweek; view='week'; render(); }
+});
+$('banners').addEventListener('click', e=>{ const a=e.target.closest('[data-act]')?.dataset.act; if (a==='pdf') openPdf(); if (a==='backup') $('backupBtn').click(); });
+$('planBtn').onclick = ()=>{ if (view!=='week'){ view='week'; } planWeek(); };
+$('pdfBtn').onclick = openPdf;
+function icsRanges(){ const mon = mondayOf(view==='week'?cursor:(todayStr()<TERM_START?TERM_START:todayStr())); return [
+  {label:`This week: ${short(mon)} – ${short(addDays(mon,6))}`, a:mon, b:addDays(mon,6), tag:mon},
+  {label:`Next week: ${short(addDays(mon,7))} – ${short(addDays(mon,13))}`, a:addDays(mon,7), b:addDays(mon,13), tag:addDays(mon,7)},
+  {label:`Two weeks: ${short(mon)} – ${short(addDays(mon,13))}`, a:mon, b:addDays(mon,13), tag:mon+'-2wk'},
+  {label:'Whole course', a:TERM_START, b:TERM_END, tag:'course'}]; }
+$('icsBtn').onclick = ()=>{ $('iRange').innerHTML = icsRanges().map((r,i)=>`<option value="${i}">${esc(r.label)}</option>`).join(''); $('iRange').value='0'; $('icsDlg').showModal(); };
+$('iCancel').onclick = ()=>$('icsDlg').close();
+$('icsForm').addEventListener('submit', async e=>{ e.preventDefault(); const r = icsRanges()[+$('iRange').value]; const d=$('iDue').checked, k=$('iBlk').checked; $('icsDlg').close();
+  if (!d && !k) { toast('Pick due dates, study blocks, or both.'); return; }
+  const n = (d?ITEMS.filter(i=>i.dueDate>=r.a&&i.dueDate<=r.b).length:0) + (k?S.blocks.filter(x=>x.date>=r.a&&x.date<=r.b).length:0);
+  if (!n) { toast('Nothing to export for those dates.'); return; }
+  if (await saveFile(`CHM151 calendar ${r.tag}.ics`, makeIcs(r.a,r.b,d,k), 'text/calendar')) toast(`Calendar file saved (${n} events). Open it to add them to your calendar app.`); });
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', render);
+new MutationObserver(render).observe(document.documentElement, {attributes:true, attributeFilter:['data-theme']});
+render();
+}
+</script>
+</body>
+</html>
